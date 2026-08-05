@@ -23,9 +23,11 @@ Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a 
 
 2. **Plan beats.** For each insert record: the exact phrase, output start/end seconds (start slightly before the phrase is spoken; hold long enough to read), scene kind, and why it merits leaving the speaker.
 
-3. **Build inserts.** Scaffold a motion project (`init-motion`), copy in [assets/emphasis-remotion](assets/emphasis-remotion/README.md), register the `EmphasisInsert` composition, and write one props JSON per beat. Scene kinds: `headline`, `stat`, `chat`, `list`. Set word `at` times from the word timestamps (scene-relative seconds). Typecheck, render a still per insert at its final frame, fix, then render each insert to H.264.
+3. **Get the plan approved.** As with `find-broll`, the beat plan is an editorial proposal, not a render order. Present the beats, every word that will appear on screen (headline text, kickers, labels, quote trimming), and the intended style direction before rendering finals. On-screen text speaks in the user's voice; invented copy the user never approved is a defect even when the motion is good. Cheap stills are fine to accompany the proposal. Drop any beat the user hesitates on — a correct empty stretch beats a wrong card.
 
-4. **Composite.** Describe base + inserts in a manifest and generate the graph and plan:
+4. **Build inserts.** Scaffold a motion project (`init-motion`), copy in [assets/emphasis-remotion](assets/emphasis-remotion/README.md), register the `EmphasisInsert` composition, and write one props JSON per beat. Scene kinds: `headline`, `stat`, `chat`, `list`. Set word `at` times from the word timestamps (scene-relative seconds). Typecheck, render a still per insert at its final frame, fix, then render each insert to H.264.
+
+5. **Composite.** Describe base + inserts in a manifest and generate the graph and plan:
 
    ```bash
    python3 "$SKILL_DIR/scripts/make_overlay_plan.py" manifest.json --plan-dir /path/to/edit-project
@@ -34,7 +36,7 @@ Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a 
 
    The generator probes real insert durations, adds alpha fades at both ends, preserves base dialogue throughout, and pre-measures loudness so `loudnorm` runs in linear two-pass mode (single-pass dynamic mode routinely misses the true-peak target and fails validation).
 
-5. **Review.** Contact sheet for rhythm, a transition strip centered on every insert entrance, and a still of each insert at full build. Check phone-size readability and that reveals land with the spoken words.
+6. **Review.** Contact sheet for rhythm, a transition strip centered on every insert entrance, and a still of each insert at full build. Check phone-size readability and that reveals land with the spoken words.
 
 ## Design principles
 
