@@ -66,6 +66,28 @@ def probe_duration(path: Path) -> float:
     return float(out)
 
 
+def probe_fps(path: Path) -> float:
+    out = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=avg_frame_rate",
+            "-of",
+            "csv=p=0",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip().rstrip(",")
+    num, _, den = out.partition("/")
+    return float(num) / float(den or 1)
+
+
 def measure_loudness(path: Path, lufs: float, tp: float, lra: float) -> dict:
     result = subprocess.run(
         [
@@ -166,6 +188,18 @@ def build(manifest: dict, plan_dir: Path) -> None:
     for i, insert in enumerate(inserts, start=1):
         clip = Path(insert["clip"]).expanduser().resolve()
         start = float(insert["start"])
+        clip_fps = probe_fps(clip)
+        if abs(clip_fps - fps_value) > 0.001:
+            # A 30fps insert on a 29.97 timeline repeats a frame every ~33
+            # frames — continuous motion visibly micro-steps about once a
+            # second. Render the insert at the timeline's exact fps.
+            raise SystemExit(
+                f"{clip.name} is {clip_fps:.5f} fps but the output timeline is "
+                f"{fps_value:.5f} fps ({fps}). Re-render the insert with its "
+                f"canvas fps set to the exact timeline rate (e.g. 30000/1001 = "
+                f"{30000 / 1001:.8f}), or overlay motion will step on duplicated "
+                f"frames."
+            )
         duration = probe_duration(clip)
         end = start + duration
         clip_fade = min(fade, duration / 4)
