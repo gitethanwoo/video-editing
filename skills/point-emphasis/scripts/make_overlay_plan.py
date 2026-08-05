@@ -116,14 +116,51 @@ def build(manifest: dict, plan_dir: Path) -> None:
     # Overlap between the blurred bridge and the insert being fully opaque,
     # so the blur is already resolved before the insert starts fading.
     bridge_lap = 0.12
+    # gblur's sigma is not animatable, so a ramp is built from single-frame
+    # slices, each blurred at its own strength, concatenated into one opaque
+    # stream. Alpha-fading one fully-blurred copy instead reads as a milky
+    # double exposure, not as the image going out of focus.
+    try:
+        num, den = fps.split("/")
+        fps_value = float(num) / float(den)
+    except ValueError:
+        fps_value = float(fps)
+    frame_dur = 1.0 / fps_value
+    ramp_steps = max(2, round(bridge_dur * fps_value))
 
     n_bridges = 2 * len(inserts) if bridge else 0
     if bridge:
-        splits = "".join(f"[s{k}]" for k in range(1, n_bridges + 1))
-        lines = [f"[0:v]split={n_bridges + 1}[b0]{splits};"]
-        lines.append(f"[b0]scale={width}:{height},setsar=1[base];")
+        n_slices = 2 * len(inserts) * ramp_steps + 2 * len(inserts)
+        splits = "".join(f"[s{k}]" for k in range(1, n_slices + 1))
+        lines = [f"[0:v]scale={width}:{height},setsar=1,split={n_slices + 1}[base]{splits};"]
     else:
         lines = [f"[0:v]scale={width}:{height},setsar=1[base];"]
+
+    slice_counter = [0]
+
+    def next_slice() -> str:
+        slice_counter[0] += 1
+        return f"s{slice_counter[0]}"
+
+    def blur_ramp(label: str, window_start: float, rising: bool) -> None:
+        """Opaque per-frame blur ramp covering [window_start, window_start + bridge_dur)."""
+        parts = []
+        for k in range(ramp_steps):
+            t0 = window_start + k * frame_dur
+            progress = (k + 1) / ramp_steps if rising else 1 - k / ramp_steps
+            sigma = bridge_sigma * progress * progress if rising else bridge_sigma * progress
+            src = next_slice()
+            part = f"r{label}k{k}"
+            lines.append(
+                f"[{src}]trim=start={t0:.4f}:end={t0 + frame_dur:.4f},"
+                f"setpts=PTS-STARTPTS,gblur=sigma={max(sigma, 0.1):.2f}[{part}];"
+            )
+            parts.append(f"[{part}]")
+        lines.append(
+            "".join(parts)
+            + f"concat=n={ramp_steps}:v=1:a=0,"
+            f"setpts=PTS+{window_start:.4f}/TB[{label}];"
+        )
 
     overlays = []  # (order matters: entrance bridge, exit bridge, insert)
     for i, insert in enumerate(inserts, start=1):
@@ -134,23 +171,29 @@ def build(manifest: dict, plan_dir: Path) -> None:
         clip_fade = min(fade, duration / 4)
         fade_out_start = max(0.0, duration - clip_fade)
         if bridge:
-            ent, ext = 2 * i - 1, 2 * i
+            # Entrance: blur ramps up over [start-D, start), then holds fully
+            # blurred underneath the card's own fade-in so the blur layer
+            # never disappears mid-crossfade.
             ent_start = max(0.0, start - bridge_dur)
+            blur_ramp(f"be{i}", ent_start, rising=True)
+            hold_src = next_slice()
+            hold_end = start + clip_fade + bridge_lap
             lines.append(
-                f"[s{ent}]trim=start={ent_start:.3f}:end={start + bridge_lap:.3f},"
-                f"setpts=PTS-STARTPTS,scale={width}:{height},setsar=1,"
-                f"gblur=sigma={bridge_sigma:g},format=yuva420p,"
-                f"fade=t=in:st=0:d={bridge_dur:.3f}:alpha=1,"
-                f"setpts=PTS+{ent_start:.3f}/TB[be{i}];"
+                f"[{hold_src}]trim=start={start:.4f}:end={hold_end:.4f},"
+                f"setpts=PTS-STARTPTS,gblur=sigma={bridge_sigma:g},"
+                f"setpts=PTS+{start:.4f}/TB[bh{i}];"
             )
+            # Exit: hold fully blurred under the card's fade-out, then ramp
+            # back down to sharp over [end, end+D).
+            xhold_src = next_slice()
+            xhold_start = end - clip_fade - bridge_lap
             lines.append(
-                f"[s{ext}]trim=start={end - bridge_lap:.3f}:end={end + bridge_dur:.3f},"
-                f"setpts=PTS-STARTPTS,scale={width}:{height},setsar=1,"
-                f"gblur=sigma={bridge_sigma:g},format=yuva420p,"
-                f"fade=t=out:st={bridge_lap:.3f}:d={bridge_dur:.3f}:alpha=1,"
-                f"setpts=PTS+{end - bridge_lap:.3f}/TB[bx{i}];"
+                f"[{xhold_src}]trim=start={xhold_start:.4f}:end={end:.4f},"
+                f"setpts=PTS-STARTPTS,gblur=sigma={bridge_sigma:g},"
+                f"setpts=PTS+{xhold_start:.4f}/TB[bj{i}];"
             )
-            overlays += [f"be{i}", f"bx{i}"]
+            blur_ramp(f"bx{i}", end, rising=False)
+            overlays += [f"be{i}", f"bh{i}", f"bj{i}", f"bx{i}"]
         lines.append(
             f"[{i}:v]format=yuva420p,"
             f"fade=t=in:st=0:d={clip_fade:.3f}:alpha=1,"
