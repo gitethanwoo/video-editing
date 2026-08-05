@@ -141,9 +141,14 @@ const HeadlineLayer = ({scene, accent}: {scene: HeadlineScene; accent: string}) 
 const StatLayer = ({scene, accent}: {scene: StatScene; accent: string}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
-  const strike = segmentProgress(frame, Math.round(1.5 * fps), Math.round(2.1 * fps));
-  const fromReveal = useWordReveal(0.25);
-  const toReveal = useWordReveal(1.9, 0.55);
+  const strikeAt = scene.strikeAt ?? 1.5;
+  const strike = segmentProgress(
+    frame,
+    Math.round(strikeAt * fps),
+    Math.round((strikeAt + 0.6) * fps),
+  );
+  const fromReveal = useWordReveal(scene.fromAt ?? 0.25);
+  const toReveal = useWordReveal(scene.toAt ?? 1.9, 0.55);
   const cell: React.CSSProperties = {
     fontFamily: FONT_STACK,
     fontWeight: 800,

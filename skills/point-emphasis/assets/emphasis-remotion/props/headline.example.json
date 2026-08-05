@@ -3,7 +3,7 @@
     "width": 1920,
     "height": 1080,
     "fps": 30,
-    "durationInFrames": 144
+    "durationInFrames": 150
   },
   "accent": "#ff8a3d",
   "backgroundSeed": 1,
@@ -20,7 +20,7 @@
     "words": [
       {
         "text": "compounding",
-        "at": 1.9
+        "at": 1.65
       }
     ],
     "annotation": "box"

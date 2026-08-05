@@ -27,6 +27,10 @@ export type StatScene = {
   fromLabel: string;
   toLabel: string;
   kicker?: string;
+  /** Seconds from scene start; sync to when each value is spoken. */
+  fromAt?: number;
+  strikeAt?: number;
+  toAt?: number;
 };
 
 export type ChatScene = {

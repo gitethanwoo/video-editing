@@ -15,7 +15,7 @@ Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a 
 
 ## Workflow
 
-1. **Observe.** Inspect and transcribe with the video-editing workbench. Pass `--word-timestamps` so reveals can sync to individual words:
+1. **Observe.** Inspect and transcribe with the video-editing workbench. `--word-timestamps` is not optional for this skill — every reveal, annotation, strike, and SFX hit is timed to a specific spoken word, and segment-level guesses land visibly wrong:
 
    ```bash
    python3 <video-editing>/scripts/video_workbench.py transcribe src.mp4 work/transcript --word-timestamps
@@ -46,7 +46,7 @@ Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a 
 - Annotation strokes are SVG paths driven by `strokeDashoffset` with `pathLength=1` and `vectorEffect="non-scaling-stroke"`, so one path fits any text box via `preserveAspectRatio="none"`.
 - Enter and exit with a short (~0.25 s) alpha fade; the audio continuity carries the cut.
 - Vary `backgroundSeed`, scene kind, and camera direction across inserts so they don't read as one template stamped repeatedly.
-- Hold the fully assembled phrase for at least ~2.5 s before the exit begins; a reveal that finishes just before the cut reads as a mistake. Size the insert as reveal time + hold, not phrase length alone.
+- Hold the fully assembled card until the viewer can finish reading it: at least ~2.5 s after the last reveal for a single word, and roughly one second per short line for text-heavy cards (a four-line quote card needs ~5 s). A card that exits while the viewer is mid-read is the most common timing defect. Reveals themselves sit on the word's spoken start; holds extend past the phrase into whatever is spoken next — that is the point of an L-cut.
 - Skip kickers/eyebrows by default. If the headline is huge, annotated, and spoken aloud, a small caption above it adds nothing — and never lets a component fall back to the browser's default serif; set the font stack everywhere text renders.
 - Bridge cuts with blur when the footage suits it (`blur_bridge` in the composite manifest): base ramps to blurred just before the card, resolves from blurred just after. Optionally land a tiny synthesized pop on each word reveal via `sfx` — e.g. `ffmpeg -f lavfi -i "aevalsrc=sin(2*PI*(420+1600*t)*t)*exp(-28*t):d=0.16:s=48000" -af highpass=f=200 pop.wav` — mixed 14-18 dB under dialogue. Study a reference clip's frame strips and spectrogram before inventing timings.
 - Do not default to this repo's example styling (orange accent, italic type, code plate). Derive palette and background family from the user's footage and brand.
