@@ -1,12 +1,28 @@
 {
-  "canvas": {"width": 1920, "height": 1080, "fps": 30, "durationInFrames": 93},
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "durationInFrames": 144
+  },
   "accent": "#ff8a3d",
   "backgroundSeed": 1,
-  "camera": {"scaleFrom": 1.08, "scaleTo": 1.0, "rotateFrom": -3, "rotateTo": -2, "translateX": -14, "translateY": 8},
+  "camera": {
+    "scaleFrom": 1.08,
+    "scaleTo": 1.0,
+    "rotateFrom": -3,
+    "rotateTo": -2,
+    "translateX": -14,
+    "translateY": 8
+  },
   "scene": {
     "kind": "headline",
-    "kicker": "the most important concept",
-    "words": [{"text": "compounding", "at": 1.9}],
+    "words": [
+      {
+        "text": "compounding",
+        "at": 1.9
+      }
+    ],
     "annotation": "box"
   }
 }

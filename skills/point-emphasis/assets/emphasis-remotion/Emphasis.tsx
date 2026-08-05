@@ -92,6 +92,7 @@ const Kicker = ({text, accent}: {text: string; accent: string}) => {
   return (
     <div
       style={{
+        fontFamily: FONT_STACK,
         fontSize: 34,
         fontWeight: 600,
         letterSpacing: 7,

@@ -46,4 +46,7 @@ Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a 
 - Annotation strokes are SVG paths driven by `strokeDashoffset` with `pathLength=1` and `vectorEffect="non-scaling-stroke"`, so one path fits any text box via `preserveAspectRatio="none"`.
 - Enter and exit with a short (~0.25 s) alpha fade; the audio continuity carries the cut.
 - Vary `backgroundSeed`, scene kind, and camera direction across inserts so they don't read as one template stamped repeatedly.
+- Hold the fully assembled phrase for at least ~2.5 s before the exit begins; a reveal that finishes just before the cut reads as a mistake. Size the insert as reveal time + hold, not phrase length alone.
+- Skip kickers/eyebrows by default. If the headline is huge, annotated, and spoken aloud, a small caption above it adds nothing — and never lets a component fall back to the browser's default serif; set the font stack everywhere text renders.
+- Bridge cuts with blur when the footage suits it (`blur_bridge` in the composite manifest): base ramps to blurred just before the card, resolves from blurred just after. Optionally land a tiny synthesized pop on each word reveal via `sfx` — e.g. `ffmpeg -f lavfi -i "aevalsrc=sin(2*PI*(420+1600*t)*t)*exp(-28*t):d=0.16:s=48000" -af highpass=f=200 pop.wav` — mixed 14-18 dB under dialogue. Study a reference clip's frame strips and spectrogram before inventing timings.
 - Do not default to this repo's example styling (orange accent, italic type, code plate). Derive palette and background family from the user's footage and brand.

@@ -15,10 +15,18 @@ Input manifest (JSON):
   "height": 1080,
   "fps": "30000/1001",
   "fade": 0.25,
+  "blur_bridge": {"duration": 0.35, "sigma": 25},
+  "sfx": [{"file": "/abs/path/pop.wav", "at": 10.45, "gain_db": -14}],
   "lufs": -16.0,
   "true_peak": -1.5,
   "loudness_range": 11.0
 }
+
+`blur_bridge` (optional) blurs the base video through each insert boundary:
+the base ramps to blurred just before an insert fades in, and resolves from
+blurred to sharp just after it fades out — the classic blur-into/blur-out-of
+cutaway bridge. `sfx` (optional) mixes short effects (word-pop blips, whooshes)
+at absolute output times over the normalized dialogue.
 
 Each insert's duration is probed from the real file. The base audio loudness is
 measured up front so loudnorm runs in linear (two-pass) mode; single-pass
@@ -102,29 +110,63 @@ def build(manifest: dict, plan_dir: Path) -> None:
 
     base_duration = probe_duration(base)
     measured = measure_loudness(base, lufs, tp, lra)
+    bridge = manifest.get("blur_bridge")
+    bridge_dur = float(bridge["duration"]) if bridge else 0.0
+    bridge_sigma = float(bridge.get("sigma", 25)) if bridge else 0.0
+    # Overlap between the blurred bridge and the insert being fully opaque,
+    # so the blur is already resolved before the insert starts fading.
+    bridge_lap = 0.12
 
-    lines = [f"[0:v]scale={width}:{height},setsar=1[base];"]
+    n_bridges = 2 * len(inserts) if bridge else 0
+    if bridge:
+        splits = "".join(f"[s{k}]" for k in range(1, n_bridges + 1))
+        lines = [f"[0:v]split={n_bridges + 1}[b0]{splits};"]
+        lines.append(f"[b0]scale={width}:{height},setsar=1[base];")
+    else:
+        lines = [f"[0:v]scale={width}:{height},setsar=1[base];"]
+
+    overlays = []  # (order matters: entrance bridge, exit bridge, insert)
     for i, insert in enumerate(inserts, start=1):
         clip = Path(insert["clip"]).expanduser().resolve()
         start = float(insert["start"])
         duration = probe_duration(clip)
+        end = start + duration
         clip_fade = min(fade, duration / 4)
         fade_out_start = max(0.0, duration - clip_fade)
+        if bridge:
+            ent, ext = 2 * i - 1, 2 * i
+            ent_start = max(0.0, start - bridge_dur)
+            lines.append(
+                f"[s{ent}]trim=start={ent_start:.3f}:end={start + bridge_lap:.3f},"
+                f"setpts=PTS-STARTPTS,scale={width}:{height},setsar=1,"
+                f"gblur=sigma={bridge_sigma:g},format=yuva420p,"
+                f"fade=t=in:st=0:d={bridge_dur:.3f}:alpha=1,"
+                f"setpts=PTS+{ent_start:.3f}/TB[be{i}];"
+            )
+            lines.append(
+                f"[s{ext}]trim=start={end - bridge_lap:.3f}:end={end + bridge_dur:.3f},"
+                f"setpts=PTS-STARTPTS,scale={width}:{height},setsar=1,"
+                f"gblur=sigma={bridge_sigma:g},format=yuva420p,"
+                f"fade=t=out:st={bridge_lap:.3f}:d={bridge_dur:.3f}:alpha=1,"
+                f"setpts=PTS+{end - bridge_lap:.3f}/TB[bx{i}];"
+            )
+            overlays += [f"be{i}", f"bx{i}"]
         lines.append(
             f"[{i}:v]format=yuva420p,"
             f"fade=t=in:st=0:d={clip_fade:.3f}:alpha=1,"
             f"fade=t=out:st={fade_out_start:.3f}:d={clip_fade:.3f}:alpha=1,"
             f"setpts=PTS-STARTPTS+{start:.3f}/TB[i{i}];"
         )
-        if start + duration > base_duration:
+        overlays.append(f"i{i}")
+        if end > base_duration:
             print(
-                f"WARNING: insert {clip.name} ends at {start + duration:.2f}s, "
+                f"WARNING: insert {clip.name} ends at {end:.2f}s, "
                 f"past base duration {base_duration:.2f}s"
             )
     prev = "base"
-    for i in range(1, len(inserts) + 1):
-        label = "vout" if i == len(inserts) else f"v{i}"
-        lines.append(f"[{prev}][i{i}]overlay=eof_action=pass[{label}];")
+    for k, label_in in enumerate(overlays):
+        label = "vout" if k == len(overlays) - 1 else f"v{k + 1}"
+        lines.append(f"[{prev}][{label_in}]overlay=eof_action=pass[{label}];")
         prev = label
     loudnorm = (
         f"loudnorm=I={lufs}:TP={tp}:LRA={lra}"
@@ -134,10 +176,31 @@ def build(manifest: dict, plan_dir: Path) -> None:
         f":measured_thresh={measured['input_thresh']}"
         f":offset={measured['target_offset']}:linear=true"
     )
+    sfx = manifest.get("sfx", [])
+    n_video_inputs = 1 + len(inserts)
+    dialogue_out = "dlg" if sfx else "aout"
     lines.append(
         f"[0:a]{loudnorm},aresample=48000,"
+        f"atrim=start=0:end={base_duration:.3f},asetpts=PTS-STARTPTS[{dialogue_out}];"
+        if sfx
+        else f"[0:a]{loudnorm},aresample=48000,"
         f"atrim=start=0:end={base_duration:.3f},asetpts=PTS-STARTPTS[aout]"
     )
+    if sfx:
+        mix_labels = ["[dlg]"]
+        for j, event in enumerate(sfx):
+            idx = n_video_inputs + j
+            delay_ms = int(round(float(event["at"]) * 1000))
+            gain = float(event.get("gain_db", -14))
+            lines.append(
+                f"[{idx}:a]aresample=48000,volume={gain:g}dB,"
+                f"adelay={delay_ms}|{delay_ms}[sfx{j}];"
+            )
+            mix_labels.append(f"[sfx{j}]")
+        lines.append(
+            "".join(mix_labels)
+            + f"amix=inputs={len(mix_labels)}:normalize=0:duration=first[aout]"
+        )
 
     plan_dir.mkdir(parents=True, exist_ok=True)
     (plan_dir / "filtergraphs").mkdir(exist_ok=True)
@@ -147,7 +210,8 @@ def build(manifest: dict, plan_dir: Path) -> None:
     plan = {
         "version": 1,
         "inputs": [str(base)]
-        + [str(Path(i["clip"]).expanduser().resolve()) for i in inserts],
+        + [str(Path(i["clip"]).expanduser().resolve()) for i in inserts]
+        + [str(Path(e["file"]).expanduser().resolve()) for e in sfx],
         "filtergraph": "filtergraphs/point-emphasis.ffgraph",
         "output": manifest.get("output", "output/point-emphasis.mp4"),
         "work_dir": "output/work",
