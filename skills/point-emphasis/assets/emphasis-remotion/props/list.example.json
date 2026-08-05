@@ -1,0 +1,15 @@
+{
+  "canvas": {"width": 1920, "height": 1080, "fps": 30, "durationInFrames": 240},
+  "accent": "#ff8a3d",
+  "backgroundSeed": 4,
+  "camera": {"scaleFrom": 1.08, "scaleTo": 1.0, "rotateFrom": 2, "rotateTo": 3, "translateX": 10, "translateY": -6},
+  "scene": {
+    "kind": "list",
+    "kicker": "generalizable, not specific",
+    "items": [
+      {"text": "tools", "at": 4.4},
+      {"text": "skills", "at": 5.1},
+      {"text": "information", "at": 5.8}
+    ]
+  }
+}

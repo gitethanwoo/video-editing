@@ -1,0 +1,47 @@
+---
+name: point-emphasis
+description: Create kinetic-typography emphasis inserts — brief full-frame motion-graphic cutaways that turn one spoken idea into a designed visual beat over a talking head or podcast video. Use when the user asks to emphasize a phrase, add animated text cards, thesis cards, quote receipts, stat callouts, or staggered word reveals timed to speech, with the original dialogue continuing underneath. Complements find-broll (literal cutaways) and video-editing (compositing and validation).
+---
+
+# Point emphasis
+
+Turn a short spoken phrase into a designed full-frame insert: a subordinate background plate, staggered word reveals timed to the speech, an optional annotation stroke, and a slow camera drift — while the original dialogue continues underneath (an L-cut, not a replacement).
+
+Set `SKILL_DIR` to the absolute directory containing this file. Use the adjacent `video-editing` skill for workspace init, source inspection, motion-project scaffolding, review artifacts, rendering, and validation; this skill adds the insert design system and the composite generator.
+
+## When an insert earns its place
+
+Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a quotable line. One insert per idea; a correct empty stretch beats decoration. If the line calls for literal evidence (a product, a person, a receipt from the web), route it through `find-broll` instead — except quotes the speaker owns, which work well as a rendered `chat` receipt.
+
+## Workflow
+
+1. **Observe.** Inspect and transcribe with the video-editing workbench. Pass `--word-timestamps` so reveals can sync to individual words:
+
+   ```bash
+   python3 <video-editing>/scripts/video_workbench.py transcribe src.mp4 work/transcript --word-timestamps
+   ```
+
+2. **Plan beats.** For each insert record: the exact phrase, output start/end seconds (start slightly before the phrase is spoken; hold long enough to read), scene kind, and why it merits leaving the speaker.
+
+3. **Build inserts.** Scaffold a motion project (`init-motion`), copy in [assets/emphasis-remotion](assets/emphasis-remotion/README.md), register the `EmphasisInsert` composition, and write one props JSON per beat. Scene kinds: `headline`, `stat`, `chat`, `list`. Set word `at` times from the word timestamps (scene-relative seconds). Typecheck, render a still per insert at its final frame, fix, then render each insert to H.264.
+
+4. **Composite.** Describe base + inserts in a manifest and generate the graph and plan:
+
+   ```bash
+   python3 "$SKILL_DIR/scripts/make_overlay_plan.py" manifest.json --plan-dir /path/to/edit-project
+   python3 <video-editing>/scripts/video_workbench.py render-ffmpeg /path/to/edit-project/render-plan.json
+   ```
+
+   The generator probes real insert durations, adds alpha fades at both ends, preserves base dialogue throughout, and pre-measures loudness so `loudnorm` runs in linear two-pass mode (single-pass dynamic mode routinely misses the true-peak target and fails validation).
+
+5. **Review.** Contact sheet for rhythm, a transition strip centered on every insert entrance, and a still of each insert at full build. Check phone-size readability and that reveals land with the spoken words.
+
+## Design principles
+
+- Hierarchy: spoken phrase → word reveal → annotation completion → ambient camera drift. Not every property animates aggressively.
+- Keep the background subordinate: dark grade or vignette, real-looking content (code, interface, diagram), never competing with the type.
+- A gentle Dutch angle (2–3°) plus a slow scale drift (~1.08 → 1.00 or reverse) gives dimension; alternate tilt direction between consecutive inserts.
+- Annotation strokes are SVG paths driven by `strokeDashoffset` with `pathLength=1` and `vectorEffect="non-scaling-stroke"`, so one path fits any text box via `preserveAspectRatio="none"`.
+- Enter and exit with a short (~0.25 s) alpha fade; the audio continuity carries the cut.
+- Vary `backgroundSeed`, scene kind, and camera direction across inserts so they don't read as one template stamped repeatedly.
+- Do not default to this repo's example styling (orange accent, italic type, code plate). Derive palette and background family from the user's footage and brand.

@@ -1,0 +1,17 @@
+{
+  "canvas": {"width": 1920, "height": 1080, "fps": 30, "durationInFrames": 282},
+  "accent": "#ff8a3d",
+  "backgroundSeed": 2,
+  "camera": {"scaleFrom": 1.07, "scaleTo": 1.0, "rotateFrom": 2.5, "rotateTo": 1.5, "translateX": 12, "translateY": -8},
+  "scene": {
+    "kind": "chat",
+    "author": "Ethan",
+    "lines": [
+      {"text": "“Great work — love the transitions, the overlays, the research, and the bug fixing.", "at": 0.3},
+      {"text": "Can you make sure we've recorded some of the learnings from the session?", "at": 3.0},
+      {"text": "Build yourself skills, tools, or a CLI —", "at": 5.6},
+      {"text": "because we're going to do a lot more of this.”", "at": 7.2}
+    ],
+    "footer": "the actual prompt"
+  }
+}
