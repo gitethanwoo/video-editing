@@ -121,12 +121,16 @@ const HeadlineLayer = ({scene, accent}: {scene: HeadlineScene; accent: string}) 
         <div
           style={{
             display: 'flex',
-            gap: 44,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            rowGap: 10,
+            maxWidth: 1560,
+            columnGap: scene.words.length > 4 ? 34 : 44,
             fontFamily: FONT_STACK,
-            fontSize: 168,
+            fontSize: scene.words.length > 4 ? 118 : 168,
             fontWeight: 800,
-            fontStyle: 'italic',
-            letterSpacing: -5,
+            fontStyle: scene.italic === false ? 'normal' : 'italic',
+            letterSpacing: scene.words.length > 4 ? -3 : -5,
             color: 'var(--ink)',
             textShadow: 'var(--ink-shadow)',
           }}

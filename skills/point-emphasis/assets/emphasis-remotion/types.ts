@@ -18,6 +18,8 @@ export type HeadlineScene = {
   kicker?: string;
   words: WordSpec[];
   annotation: 'box' | 'underline' | 'none';
+  /** Italic is the example house style, not a default — set false to opt out. */
+  italic?: boolean;
 };
 
 export type StatScene = {
