@@ -59,5 +59,27 @@ export type EmphasisProps = {
   camera: CameraSpec;
   /** Seed varies the code background so repeated inserts do not look identical. */
   backgroundSeed: number;
+  /**
+   * Background plate. Default 'code'. Use a quiet field ('solid', 'dots')
+   * when the scene content has nothing to do with code.
+   */
+  background?: {
+    kind:
+      | 'code'
+      | 'solid'
+      | 'dots'
+      | 'graphite'
+      | 'draft'
+      | 'grain'
+      | 'ember'
+      | 'bone'
+      | 'gallery'
+      | 'conic'
+      | 'ledger'
+      | 'aurora'
+      | 'paper';
+    /** Base color for solid/dots. Default deep slate. */
+    color?: string;
+  };
   scene: EmphasisScene;
 };

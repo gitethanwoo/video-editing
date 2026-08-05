@@ -2,6 +2,8 @@ import React from 'react';
 import {AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {segmentProgress} from '../animation';
 import {CodeBackground} from './CodeBackground';
+import {LIGHT_PLATES, Plate} from './Plates';
+import type {PlateKind} from './Plates';
 import type {
   CameraSpec,
   ChatScene,
@@ -125,8 +127,8 @@ const HeadlineLayer = ({scene, accent}: {scene: HeadlineScene; accent: string}) 
             fontWeight: 800,
             fontStyle: 'italic',
             letterSpacing: -5,
-            color: 'white',
-            textShadow: '0 10px 60px rgba(0,0,0,0.55)',
+            color: 'var(--ink)',
+            textShadow: 'var(--ink-shadow)',
           }}
         >
           {scene.words.map((w, i) => (
@@ -158,17 +160,18 @@ const StatLayer = ({scene, accent}: {scene: StatScene; accent: string}) => {
     <AbsoluteFill style={{display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
       {scene.kicker ? <Kicker text={scene.kicker} accent={accent} /> : null}
       <div style={{display: 'flex', alignItems: 'baseline', gap: 90}}>
-        <div style={{...cell, color: 'rgba(255,255,255,0.55)', position: 'relative', ...fromReveal}}>
+        <div style={{...cell, color: 'var(--ink-soft)', position: 'relative', ...fromReveal}}>
           <div style={{fontSize: 190, letterSpacing: -6}}>
             {scene.from}
             <div
               style={{
                 position: 'absolute',
-                left: '-4%',
-                top: '54%',
-                width: `${strike * 108}%`,
-                height: 10,
-                borderRadius: 5,
+                left: '-3%',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                width: `${strike * 106}%`,
+                height: 12,
+                borderRadius: 6,
                 background: accent,
               }}
             />
@@ -177,8 +180,8 @@ const StatLayer = ({scene, accent}: {scene: StatScene; accent: string}) => {
             {scene.fromLabel}
           </div>
         </div>
-        <div style={{...cell, color: 'white', ...toReveal}}>
-          <div style={{fontSize: 250, letterSpacing: -8, textShadow: '0 10px 60px rgba(0,0,0,0.55)'}}>
+        <div style={{...cell, color: 'var(--ink)', ...toReveal}}>
+          <div style={{fontSize: 250, letterSpacing: -8, textShadow: 'var(--ink-shadow)'}}>
             {scene.to}
           </div>
           <div style={{fontSize: 38, fontWeight: 650, color: accent, marginTop: 6}}>
@@ -314,12 +317,70 @@ const Camera = ({
   );
 };
 
+const QuietBackground = ({
+  kind,
+  color,
+}: {
+  kind: 'solid' | 'dots';
+  color: string;
+}) => (
+  // Oversized so the camera tilt/scale never reveals the canvas edge.
+  <AbsoluteFill style={{inset: '-12%', width: 'auto', height: 'auto', backgroundColor: color}}>
+    {kind === 'dots' ? (
+      <AbsoluteFill
+        style={{
+          backgroundImage:
+            'radial-gradient(circle, rgba(255,255,255,0.10) 2.5px, transparent 2.5px)',
+          backgroundSize: '56px 56px',
+        }}
+      />
+    ) : null}
+    <AbsoluteFill
+      style={{
+        background:
+          'radial-gradient(ellipse at 50% 42%, rgba(255,255,255,0.045) 0%, rgba(0,0,0,0.0) 45%, rgba(0,0,0,0.42) 100%)',
+      }}
+    />
+  </AbsoluteFill>
+);
+
+const PLATE_KINDS: PlateKind[] = [
+  'graphite',
+  'draft',
+  'grain',
+  'ember',
+  'bone',
+  'gallery',
+  'conic',
+  'ledger',
+  'aurora',
+  'paper',
+];
+
 export const Emphasis = (props: EmphasisProps) => {
   const {scene, accent} = props;
+  const bg = props.background ?? {kind: 'code' as const};
+  const isPlate = (PLATE_KINDS as string[]).includes(bg.kind);
+  const light = (LIGHT_PLATES as string[]).includes(bg.kind);
   return (
-    <AbsoluteFill style={{backgroundColor: '#0d1016'}}>
+    <AbsoluteFill
+      style={{
+        backgroundColor: light ? '#e9e6df' : '#0d1016',
+        ['--ink' as string]: light ? '#1a1c22' : 'white',
+        ['--ink-soft' as string]: light ? 'rgba(26,28,34,0.62)' : 'rgba(255,255,255,0.55)',
+        ['--ink-shadow' as string]: light
+          ? '0 6px 30px rgba(60,55,45,0.18)'
+          : '0 10px 60px rgba(0,0,0,0.55)',
+      }}
+    >
       <Camera camera={props.camera}>
-        <CodeBackground seed={props.backgroundSeed} />
+        {isPlate ? (
+          <Plate kind={bg.kind as PlateKind} accent={accent} />
+        ) : bg.kind === 'code' ? (
+          <CodeBackground seed={props.backgroundSeed} />
+        ) : (
+          <QuietBackground kind={bg.kind as 'solid' | 'dots'} color={bg.color ?? '#141824'} />
+        )}
         {scene.kind === 'headline' ? <HeadlineLayer scene={scene} accent={accent} /> : null}
         {scene.kind === 'stat' ? <StatLayer scene={scene} accent={accent} /> : null}
         {scene.kind === 'chat' ? <ChatLayer scene={scene} accent={accent} /> : null}

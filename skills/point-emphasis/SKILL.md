@@ -41,7 +41,7 @@ Pick two-to-six-word phrases that carry the thesis, a principle, a number, or a 
 ## Design principles
 
 - Hierarchy: spoken phrase → word reveal → annotation completion → ambient camera drift. Not every property animates aggressively.
-- Keep the background subordinate: dark grade or vignette, real-looking content (code, interface, diagram), never competing with the type.
+- Keep the background subordinate and *motivated*: a busy plate (code, interface) only when the spoken line is about that content; otherwise pick a neutral plate from `Plates.tsx` (dark: graphite/grain/ember…; light: bone/paper…). A stat over unrelated code reads as decoration. When choosing, render the same card on several plates and tile one picker sheet instead of describing options.
 - A gentle Dutch angle (2–3°) plus a slow scale drift (~1.08 → 1.00 or reverse) gives dimension; alternate tilt direction between consecutive inserts.
 - Annotation strokes are SVG paths driven by `strokeDashoffset` with `pathLength=1` and `vectorEffect="non-scaling-stroke"`, so one path fits any text box via `preserveAspectRatio="none"`.
 - Enter and exit with a short (~0.25 s) alpha fade; the audio continuity carries the cut.

@@ -29,11 +29,20 @@ npx remotion render src/index.ts EmphasisInsert output/insert-1.mp4 \
 
 Scene kinds: `headline` (staggered word reveal + drawn box/underline),
 `stat` (struck-through old value, big new value), `chat` (quoted prompt or
-message receipt), `list` (staggered bullet reveal). All share the tilted
-code-panel background (`backgroundSeed` varies its crop) and a slow
+message receipt), `list` (staggered bullet reveal). All share a slow
 scale/rotate camera drift. Word `at` times are seconds from scene start —
 derive them from a word-timestamp transcript so reveals land on speech.
 
-Restyle per project: the code background, italic headline weight, and accent
-color are a starting point, not a house style. Swap `CodeBackground` for any
-`AbsoluteFill` (image plate, gradient, diagram) without touching the scenes.
+Backgrounds are selected per insert via `"background": {"kind": ...}`:
+`code` (default; `backgroundSeed` varies its crop) plus the neutral plates in
+`Plates.tsx` — dark (`graphite`, `draft`, `grain`, `ember`, `conic`,
+`ledger`, `aurora`) and light (`bone`, `gallery`, `paper`). Light plates flip
+the type to dark ink automatically via the `--ink` CSS variables, so scenes
+need no changes. Pick a plate motivated by the content — e.g. `paper`
+(graph-paper notebook) for a stat, `code` only when the line is about code.
+See `props/stat-paper.json` for a worked example. To audition, render the
+same scene still across several kinds and tile them into one picker sheet.
+
+Restyle per project: the plates, italic headline weight, and accent color are
+a starting point, not a house style. Any `AbsoluteFill` (image plate,
+gradient, diagram) can be added as a new plate without touching the scenes.
