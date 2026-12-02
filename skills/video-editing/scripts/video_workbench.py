@@ -346,21 +346,41 @@ def stills_command(source: Path, output_dir: Path, timestamps: list[float]) -> N
         )
 
 
-def transcribe_command(source: Path, output_dir: Path, model: str) -> None:
+def transcribe_command(
+    source: Path, output_dir: Path, model: str, word_timestamps: bool = False
+) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
-    run(
-        [
-            sys.executable,
-            "-m",
-            "mlx_whisper",
-            str(source.expanduser().resolve()),
-            "--model",
-            model,
-            "--output-dir",
-            str(output_dir.resolve()),
-            "--output-format",
-            "all",
-        ]
+    source_arg = str(source.expanduser().resolve())
+    common = [
+        source_arg,
+        "--model",
+        model,
+        "--output-dir",
+        str(output_dir.resolve()),
+        "--output-format",
+        "all",
+    ]
+    if word_timestamps:
+        common += ["--word-timestamps", "True"]
+    cli = shutil.which("mlx_whisper")
+    candidates = []
+    if cli:
+        candidates.append([cli, *common])
+    candidates.append([sys.executable, "-m", "mlx_whisper", *common])
+    whisper_cli = shutil.which("whisper")
+    if whisper_cli:
+        candidates.append([whisper_cli, *common])
+    errors = []
+    for command in candidates:
+        try:
+            run(command)
+            return
+        except (subprocess.CalledProcessError, OSError) as exc:
+            errors.append(f"{command[0]}: {exc}")
+    raise SystemExit(
+        "No working Whisper transcriber found. Tried:\n  "
+        + "\n  ".join(errors)
+        + "\nInstall one, e.g.: pip install mlx-whisper  (or: pip install openai-whisper)"
     )
 
 
@@ -734,6 +754,11 @@ def parser() -> argparse.ArgumentParser:
     transcribe_parser.add_argument("source", type=Path)
     transcribe_parser.add_argument("output_dir", type=Path)
     transcribe_parser.add_argument("--model", default="mlx-community/whisper-small-mlx")
+    transcribe_parser.add_argument(
+        "--word-timestamps",
+        action="store_true",
+        help="Emit per-word timings (needed to sync animated text to speech)",
+    )
 
     validate_parser = commands.add_parser(
         "validate", help="Fully decode and validate a rendered video"
@@ -799,7 +824,9 @@ def main() -> None:
     elif args.command == "stills":
         stills_command(args.source, args.output_dir, args.times)
     elif args.command == "transcribe":
-        transcribe_command(args.source, args.output_dir, args.model)
+        transcribe_command(
+            args.source, args.output_dir, args.model, args.word_timestamps
+        )
     elif args.command == "validate":
         validate_command(args)
     elif args.command == "render-ffmpeg":

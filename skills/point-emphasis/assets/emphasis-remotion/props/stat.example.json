@@ -1,0 +1,29 @@
+{
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "durationInFrames": 210
+  },
+  "accent": "#ff8a3d",
+  "backgroundSeed": 3,
+  "camera": {
+    "scaleFrom": 1.09,
+    "scaleTo": 1.0,
+    "rotateFrom": -2.5,
+    "rotateTo": -1.5,
+    "translateX": -10,
+    "translateY": 6
+  },
+  "scene": {
+    "kind": "stat",
+    "kicker": "same task, well-equipped agent",
+    "from": "30",
+    "fromLabel": "minutes the first time",
+    "to": "3",
+    "toLabel": "minutes the next time",
+    "fromAt": 0.3,
+    "toAt": 1.6,
+    "strikeAt": 3.2
+  }
+}
