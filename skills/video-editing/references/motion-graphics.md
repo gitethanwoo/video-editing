@@ -44,6 +44,19 @@ Blood is new, so do not write it from memory. In the engine checkout (`ENGINE` i
 
 **It does not render HTML, CSS or React.** A web component has to be redrawn with the calls above, or captured with `record-agent-browser-demo` and placed as footage or a still. `parse_svg` handles paths and plain fills and strokes; convert text to outlines, and export artwork with gradients or filters as PNG.
 
+## Match a browser layout
+
+Learned from rebuilding a two-minute React film frame for frame:
+
+- **Fonts:** load static TTF files, one slot from 16 up for each weight, with `register_font_file` and `Scene.fonts`. Convert a variable WOFF2 with `uvx --from 'fonttools[woff]' fonttools varLib.instancer`. `FaceTable.measure` gives exact widths for wrapping and tracking.
+- **Text weight:** type under about 40 px renders lighter than in a browser. Compare at full size. Use a heavier instance if it matters.
+- **Opacity:** layers blend in linear light and CSS blends in sRGB. Over a dark background use `a^2.2`; over a light one use `1 - (1 - a)^2.2`. Shadows need the same correction.
+- **Cards:** draw the image in a layer, then add `LayerEffect.mask` (rounded box) and `LayerEffect.drop_shadow`, whose `radius_px` equals the CSS blur. `draw_panel` corners are squircles; use `ui.CornerShape.Rounded` for CSS corners.
+- **Layers** do not nest and always sit above unlayered content. Give each moving group its own layer and multiply the scene's fade into its opacity.
+- **Dashes** need `caps: ui.CAP_DASH`. Without it the stroke is silently solid.
+- **Audio** used by the film must be WAV. To keep a finished AAC track unchanged, render with `--audio-copy track.m4a`.
+- **Motion blur** is on by default.
+
 ## Output modes
 
 `./motion video` renders an opaque H.264 master. `./motion draft` renders it at half size. Extra flags pass through, such as `./motion video --from f100 --to f160` for a range.

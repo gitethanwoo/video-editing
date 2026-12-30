@@ -18,11 +18,12 @@ BIN="$HERE/build/$NAME"
 cd "$HERE"
 
 setup() {
-  if [[ ! -d "$ENGINE/.git" ]]; then
+  # Look for the checked-out files, not .git, so an interrupted download is retried.
+  if [[ ! -x "$ENGINE/scripts/bloodshot" ]]; then
     mkdir -p "$ENGINE"
     git -C "$ENGINE" init -q
     git -C "$ENGINE" fetch -q --depth 1 https://github.com/anomalyco/bloodshot.git "$REV"
-    git -C "$ENGINE" checkout -q FETCH_HEAD
+    git -C "$ENGINE" checkout -qf FETCH_HEAD
   fi
   # OIDN only denoises path-traced 3D. Run the engine's own setup without this flag to add it.
   "$ENGINE/scripts/bloodshot" setup --no-oidn
@@ -32,7 +33,8 @@ setup() {
 build() {
   [[ -x "$ENGINE/scripts/bloodshot" ]] || { echo "Bloodshot is not installed: run ./motion setup" >&2; exit 1; }
   if [[ -x "$BIN" && -z "$(find film.blood motion -newer "$BIN")" ]]; then return; fi
-  local staged="$ENGINE/src/examples/studies/$NAME.blood"
+  # Not local: the EXIT trap runs after this function has returned.
+  staged="$ENGINE/src/examples/studies/$NAME.blood"
   mkdir -p "$HERE/build" "${staged%/*}"
   trap 'rm -f "$staged"' EXIT
   cp film.blood "$staged"
