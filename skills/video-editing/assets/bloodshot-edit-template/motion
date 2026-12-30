@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Build and render film.blood with a pinned Bloodshot source checkout.
+#   ./motion setup                 install the engine and compiler (once per machine)
+#   ./motion check [project.json]  compile, then check every frame on the CPU
+#   ./motion still 45 [out.png]    one frame
+#   ./motion draft|video           H.264 from project.example.json
+#   ./motion overlay               transparent ProRes 4444 from project.overlay.example.json
+#   ./motion run [flags...]        any flag of the compiled film (see ./motion run --help)
+# PROJECT=file.json picks another project file. Media paths are relative to this folder.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+NAME="FILM_NAME"
+# Bloodshot promises no backward compatibility before 1.0. Move this pin on purpose.
+REV="6403d940f44f548d8c5e737a3f0fc086d4dfeb48"
+ENGINE="${BLOODSHOT_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/video-editing/bloodshot-${REV:0:9}}"
+BIN="$HERE/build/$NAME"
+cd "$HERE"
+
+setup() {
+  if [[ ! -d "$ENGINE/.git" ]]; then
+    mkdir -p "$ENGINE"
+    git -C "$ENGINE" init -q
+    git -C "$ENGINE" fetch -q --depth 1 https://github.com/anomalyco/bloodshot.git "$REV"
+    git -C "$ENGINE" checkout -q FETCH_HEAD
+  fi
+  # OIDN only denoises path-traced 3D. Run the engine's own setup without this flag to add it.
+  "$ENGINE/scripts/bloodshot" setup --no-oidn
+}
+
+# Films compile inside the engine checkout, so stage this one, build it, and take it out again.
+build() {
+  [[ -x "$ENGINE/scripts/bloodshot" ]] || { echo "Bloodshot is not installed: run ./motion setup" >&2; exit 1; }
+  if [[ -x "$BIN" && -z "$(find film.blood motion -newer "$BIN")" ]]; then return; fi
+  local staged="$ENGINE/src/examples/studies/$NAME.blood"
+  mkdir -p "$HERE/build" "${staged%/*}"
+  trap 'rm -f "$staged"' EXIT
+  cp film.blood "$staged"
+  "$ENGINE/scripts/bloodshot" build "$NAME" >&2
+  cp "$ENGINE/target/$NAME" "$BIN"
+  rm -f "$staged"
+  trap - EXIT
+}
+
+cmd="${1:-help}"
+shift || true
+project="${PROJECT:-project.example.json}"
+case "$cmd" in
+  setup) setup ;;
+  check) build; "$BIN" --lint --params-json "${1:-$project}" ;;
+  still)
+    build; mkdir -p output
+    "$BIN" --params-json "$project" --still "${2:-output/still.png}" --match-render --at "f${1:-45}" ;;
+  draft) build; mkdir -p output; "$BIN" --params-json "$project" --layout-size --render output/draft.mp4 "$@" ;;
+  video) build; mkdir -p output; "$BIN" --params-json "$project" --render output/video.mp4 "$@" ;;
+  overlay)
+    build; mkdir -p output
+    "$BIN" --params-json "${PROJECT:-project.overlay.example.json}" --transparent --no-audio --render output/overlay.mov "$@" ;;
+  run) build; "$BIN" "$@" ;;
+  *) sed -n '2,10p' "$0"; [[ "$cmd" == help ]] || exit 2 ;;
+esac

@@ -1,6 +1,6 @@
 ---
 name: make-product-video
-description: Make a narrated product video from a working app, such as a demo, walkthrough, sizzle reel, launch video or feature announcement. Picture comes from agent-browser recordings or Remotion; voiceover (Eleven v4), music and sound effects come from the ElevenLabs CLI. Covers three styles, v4 voice direction, mixing and delivery.
+description: Make a narrated product video from a working app, such as a demo, walkthrough, sizzle reel, launch video or feature announcement. Picture comes from agent-browser recordings or Bloodshot; voiceover (Eleven v4), music and sound effects come from the ElevenLabs CLI. Covers three styles, v4 voice direction, mixing and delivery.
 ---
 
 # Make a product video
@@ -8,7 +8,7 @@ description: Make a narrated product video from a working app, such as a demo, w
 This skill helps produce narrated product videos. It leans on two other skills:
 
 - `record-agent-browser-demo` (this repository) for recording real UI with the `agent-browser` CLI.
-- `video-editing` (this repository) for contact sheets, the Remotion starter (`video_workbench.py init-motion`) and validating the final file (`video_workbench.py validate`).
+- `video-editing` (this repository) for contact sheets, the Bloodshot starter (`video_workbench.py init-motion`) and validating the final file (`video_workbench.py validate`).
 
 ## Styles
 
@@ -17,8 +17,8 @@ There are three. They differ in where the picture comes from, how long they run,
 | Style | What the viewer sees | Typical length | Picture source | Timing follows |
 | --- | --- | --- | --- | --- |
 | **Walkthrough** | Whole real screens, flows played start to finish, a title card per act | 2 to 6 minutes | Screen recordings of the running app | Each recorded segment is sped up or held to fit its narration line |
-| **Sizzle reel** | Real screens inside a designed frame, camera moves, a few title lines | 60 to 90 seconds | Screen recordings composited in Remotion | Scenes sit on the music's phrases; voice lines are placed in them |
-| **Element film** | One thing at a time, centered on a plain background: a line of text or a single UI element lifted out of the product | 20 to 60 seconds | The element rebuilt as React/SVG in Remotion | Every animation is keyed to a word in the voiceover |
+| **Sizzle reel** | Real screens inside a designed frame, camera moves, a few title lines | 60 to 90 seconds | Screen recordings composited in Bloodshot | Scenes sit on the music's phrases; voice lines are placed in them |
+| **Element film** | One thing at a time, centered on a plain background: a line of text or a single UI element lifted out of the product | 20 to 60 seconds | The element redrawn in Bloodshot | Every animation is keyed to a word in the voiceover |
 
 [references/styles.md](references/styles.md) describes how each one is built.
 
@@ -26,7 +26,7 @@ There are three. They differ in where the picture comes from, how long they run,
 
 1. **One sentence.** What the viewer should believe afterwards, and who the viewer is.
 2. **Script.** About 150 to 160 spoken words per minute. Share it with the user.
-3. **Silent cut.** Picture only: a rough Remotion render, or a contact sheet of recorded takes for a walkthrough. A sizzle reel also gets a draft music cue here, since its scenes cut on the music's phrases.
+3. **Silent cut.** Picture only: a rough Bloodshot render, or a contact sheet of recorded takes for a walkthrough. A sizzle reel also gets a draft music cue here, since its scenes cut on the music's phrases.
 4. **Voice sample.** 15 to 20 seconds of the script in the chosen voice, for the user to hear.
 5. **Voiceover.** `scripts/voiceover.py` generates it and checks it against the script by transcription.
 6. **Re-time** the picture to the voiceover.

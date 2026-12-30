@@ -20,7 +20,7 @@ Capture only preferences that materially change sourcing:
 - allowed source types and any explicit bans;
 - whether clip audio is stripped or intentionally mixed;
 - source-credit preference;
-- existing brand tokens or Remotion project for concept graphics;
+- existing brand tokens or Bloodshot project for concept graphics;
 - any user-owned library, channels, or must-include assets.
 
 User overrides apply immediately for the rest of the run. Do not infer licensing permission, brand ownership, or consent from availability.

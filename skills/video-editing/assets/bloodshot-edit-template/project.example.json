@@ -1,0 +1,14 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "frames": 150,
+  "background": "#10131a",
+  "transparent": false,
+  "video": "",
+  "image": "",
+  "audio": "",
+  "title": "A reusable motion layer",
+  "subtitle": "Native type, drawn paths, local media, and alpha output",
+  "accent": "#72E6C1"
+}

@@ -35,7 +35,7 @@ Makes stakeholders feel what the product is for in 60 to 90 seconds: a pitch, a 
 
 **Script.** One voice line per beat, eight to ten lines, each generated as its own clip so it can be placed and replaced alone.
 
-**Picture.** Screen recordings at 3200x1800 placed in a designed Remotion composition at 1920x1080 and 30 fps, with camera moves, cuts between shots and full-screen type. `video_workbench.py init-motion` starts the project.
+**Picture.** Screen recordings at 3200x1800 placed in a designed Bloodshot film at 1920x1080 and 30 fps, with camera moves, cuts between shots and full-screen type. `video_workbench.py init-motion` starts the project.
 
 **Timing.** Scenes are cut on the music. Find the draft cue's phrase length (a phrase is one musical sentence, for example two bars: 4.8 s at 100 BPM), put scene changes on phrase boundaries, and place each voice line inside its scene. Choose each shot's source offset so the thing being named is on screen as it is named; a contact sheet at each line's start time shows this. Scenes are a whole number of phrases, long enough for their lines, so their final lengths are set once the voice exists. To lengthen the cue, repeat two of its consecutive phrases.
 
@@ -47,32 +47,50 @@ Announces one change to people who already use the product, in 20 to 60 seconds.
 
 **Shape.** One message said plainly, two to four things that show it, the message again as a close. For example: "We redesigned billing. Clearer. Cleaner." → what you can now see → what you can now control → "One page. No surprises."
 
-**Picture.** A plain background with one thing centered at a time: a line of type, or one element of the product (a card, a chart, a control) drawn large and animated to show what it does. Rebuild the element in React and SVG inside Remotion, with sizes, colours and type taken from the real component, so it can draw itself, count up and respond to a cursor. 1920x1080 at 60 fps. Linear's product videos are a good reference.
+**Picture.** A plain background with one thing centered at a time: a line of type, or one element of the product (a card, a chart, a control) drawn large and animated to show what it does. Redraw the element in Bloodshot, with sizes, colours and type taken from the real component, so it can draw itself, count up and respond to a cursor. Bloodshot cannot import the component's React or CSS; when an exact match matters more than animating its parts, record the real one. 1920x1080 at 60 fps. Linear's product videos are a good reference.
 
 Useful pieces:
 
-- `Scene` shows its children centered between two times, with a short fade and a slight scale-in.
-- `Line` is large centered type for statements.
-- One component per element, each animating from word anchors.
-- A cursor with a click ripple.
-- A helper `p(t, start, duration, ease)` returning 0 to 1, used for every move.
+- A layer per scene (`Stage.layer_begin`) shown between two times, with a short fade and a slight scale-in.
+- A function for large centered type, placed with `exact_advance`.
+- One drawing function per element, each animating from word anchors.
+- `draw_cursor` with `ripple_progress` for clicks.
+- `ease_at(ease, ramp(t, start, duration))`, which returns 0 to 1, for every move.
 
-**Timing.** The voiceover is one take of the whole script, and every animation is keyed to the moment a word is spoken. `voiceover.py` writes `<id>.words.json` for the take; import it and look words up:
+**Timing.** The voiceover is one take of the whole script, and every animation is keyed to the moment a word is spoken. `voiceover.py` writes `<id>.words.json` for the take; copy it into the motion project and look words up. This goes in `film.blood`; call `load_words` in `run`, after `controls`:
 
-```ts
-import words from "./words.json";            // [{ w, s, e }]
-const norm = (x: string) => x.toLowerCase().replace(/’/g, "'").replace(/[^a-z0-9']/g, "");
-// Start of the nth time a word is spoken.
-export const at = (word: string, nth = 1) => {
-  const hit = words.filter((x) => norm(x.w) === norm(word))[nth - 1];
-  if (!hit) throw new Error(`voiceover has no "${word}" #${nth}`);
-  return hit.s;
-};
-// The film ends 1.9 s after the last word. The mix file's "total" is this same number.
-export const DURATION_S = Math.ceil((words[words.length - 1].e + 1.9) * 10) / 10;
+```blood
+@derive(std.Json)
+priv struct Word { w: str, s: f64, e: f64 }
+
+priv fn norm(raw: str) -> str {
+    let kept: str = ""
+    for c in std.text.ascii_lower_str(std.text.replace(raw, "’", "'")).chars() {
+        if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '\'' { kept.push_char(c) }
+    }
+    kept
+}
+
+/// Film time at which the nth utterance of a word starts, counting from 1.
+priv fn at(words: [Word], word: str, nth: u64) -> u64 fails { bloodshot.Error } {
+    let seen: u64 = 0
+    for x in words {
+        if norm(x.w) == norm(word) {
+            seen += 1
+            if seen == nth { return bloodshot.sec(x.s) }
+        }
+    }
+    fail bloodshot.err(bloodshot.ErrorKind.InvalidInput, "voiceover has no \"$word\" #$nth")
+}
+
+priv fn load_words(path: str) -> Vec<Word> needs { std.sys.Fs } fails { bloodshot.Error } {
+    try { std.json.decode<Vec<Word>>(std.sys.Fs.read_text(path)?)? } catch {
+        _ => fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot read word timings from $path")
+    }
+}
 ```
 
-Scenes are windows such as `[at("line") - 0.3, at("run") - 0.3]`, so regenerating the voice re-times the film. For the silent cut, rough durations stand in for the anchors.
+Resolve the times once, before building the scene, and pass them to the painter. Scenes are windows such as `at(words, "line", 1)? - bloodshot.ms(300)` to `at(words, "run", 1)? - bloodshot.ms(300)`. Times are unsigned, so start the first scene at 0 rather than subtracting. End the film 1.9 s after the last word, and set `frames` in the project file and `total` in the mix file from that same number. Regenerating the voice re-times the film. For the silent cut, rough durations stand in for the anchors.
 
 **Sound.** Voice over a quiet bed, with the cursor's clicks.
 

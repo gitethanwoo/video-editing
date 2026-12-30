@@ -12,7 +12,7 @@ General-purpose skills and deterministic tools for understanding and editing arb
 | `find-broll` | Planning, sourcing, vetting, approving, and precisely placing authoritative B-roll against spoken words |
 | `make-product-video` | Narrated product demos, walkthroughs, sizzle reels, and launch videos with ElevenLabs voiceover, music, and sound effects |
 | `record-agent-browser-demo` | Recording rehearsed, review-ready web app walkthroughs with Agent Browser, with frame QA and optional GitHub attachment |
-| `video-editing` | Cutting footage, compositing multiple sources, mixing audio, creating React/SVG/Remotion graphics, rendering, reviewing, and validating deliverables |
+| `video-editing` | Cutting footage, compositing multiple sources, mixing audio, creating Bloodshot motion graphics, rendering, reviewing, and validating deliverables |
 
 The repository deliberately separates analysis, sourcing, and production. Reference films become evidence and transferable principles; B-roll choices retain provenance and approval state; rendering remains deterministic and validated.
 
@@ -49,7 +49,7 @@ The open [`skills`](https://github.com/vercel-labs/skills) CLI supports Codex, C
 - Optional Gemini semantic audio analysis paired with spectrogram and loudness verification
 - Transcript-first B-roll routing, provenance manifests, exact-word timing, and source-aware review
 - A generic FFmpeg render-plan runner with candidate validation and reversible output promotion
-- A typed Remotion starter for full-frame edits and transparent ProRes 4444 overlays
+- A Bloodshot starter for full-frame edits and transparent ProRes 4444 overlays
 - Quality gates for geometry, duration, codec, frame rate, audio sample rate, loudness, full decode, and checksums
 
 ## Requirements
@@ -57,7 +57,7 @@ The open [`skills`](https://github.com/vercel-labs/skills) CLI supports Codex, C
 - Python 3.11 or newer
 - [FFmpeg](https://ffmpeg.org/) and FFprobe
 - [`uv`](https://docs.astral.sh/uv/) for the analysis script's declared Python dependencies
-- Node.js and npm only when using the Remotion motion-graphics starter
+- An Apple Silicon Mac with macOS 15 or newer and the Xcode Command Line Tools, only when using the Bloodshot motion-graphics starter
 - Node.js 22.20 or newer when installing through the current `skills` CLI
 - `GEMINI_API_KEY` only for optional semantic audio listening
 - Tesseract only when using optional frame OCR
@@ -69,7 +69,7 @@ The open [`skills`](https://github.com/vercel-labs/skills) CLI supports Codex, C
 
 The bundled scripts inspect real media payloads before constructing timelines or parsing outputs. Model descriptions are treated as hypotheses whenever deterministic signal evidence disagrees.
 
-Keep private footage and generated transcripts local unless the owner has explicitly authorized upload or publication. Download reference media only when permitted. The Remotion starter uses Remotion under its own licensing terms; consult [NOTICE.md](NOTICE.md) before commercial use.
+Keep private footage and generated transcripts local unless the owner has explicitly authorized upload or publication. Download reference media only when permitted. See [NOTICE.md](NOTICE.md) for third-party licenses.
 
 ## Development
 

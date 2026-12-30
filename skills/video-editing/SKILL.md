@@ -1,6 +1,6 @@
 ---
 name: video-editing
-description: Edit arbitrary supplied video, audio, images, screen recordings, and graphics into a polished deliverable. Use for cutting and restructuring footage, multi-track compositing, picture-in-picture, transitions, captions, sound work, color and framing changes, screen demos, presenter edits, social clips, and motion graphics made with FFmpeg, HTML, React, SVG, or Remotion. Includes source inspection, timeline design, reusable media tooling, transparent overlay generation, fast review artifacts, deterministic rendering, and technical validation.
+description: Edit arbitrary supplied video, audio, images, screen recordings, and graphics into a polished deliverable. Use for cutting and restructuring footage, multi-track compositing, picture-in-picture, transitions, captions, sound work, color and framing changes, screen demos, presenter edits, social clips, and motion graphics made with FFmpeg or Bloodshot. Includes source inspection, timeline design, reusable media tooling, transparent overlay generation, fast review artifacts, deterministic rendering, and technical validation.
 ---
 
 # Video Editing
@@ -17,7 +17,7 @@ Initialize a neutral edit workspace when the task does not already have one:
 python3 "$SKILL_DIR/scripts/video_workbench.py" init /path/to/edit-project
 ```
 
-The generated `editorial-plan.json` is a human-and-agent planning artifact, not an executable timeline schema. Rendering remains explicit: an arbitrary FFmpeg graph through `render-ffmpeg`, a typed Remotion composition, or both. This avoids pretending a small schema can represent every edit.
+The generated `editorial-plan.json` is a human-and-agent planning artifact, not an executable timeline schema. Rendering remains explicit: an arbitrary FFmpeg graph through `render-ffmpeg`, a Bloodshot film, or both. This avoids pretending a small schema can represent every edit.
 
 ## Start by observing
 
@@ -43,21 +43,22 @@ Review the sources before making an edit plan. Preserve the evidence for synchro
 Use the smallest engine that comfortably expresses the edit:
 
 - **FFmpeg:** trims, concatenation, reframing, speed, audio mixing, normalization, straightforward overlays, masks, fades, color transforms, and final encoding.
-- **Remotion with React/SVG:** designed graphics, titles, captions, callouts, diagrams, data-driven scenes, browser typography, animated layouts, and mixed footage-plus-graphics work.
-- **Hybrid:** render a transparent graphic overlay from Remotion, then composite it with footage in FFmpeg. This is often the cleanest lane.
+- **Bloodshot:** designed graphics, titles, captions, callouts, diagrams, data-driven scenes, kinetic typography, animated layouts, 3D, and mixed footage-plus-graphics work. It does not render HTML or React; record web UI instead.
+- **Hybrid:** render a transparent graphic overlay from Bloodshot, then composite it with footage in FFmpeg. This is often the cleanest lane.
 
-Do not force a complex graphic into one unreadable FFmpeg expression. Do not create a React project for a simple cut.
+Do not force a complex graphic into one unreadable FFmpeg expression. Do not create a motion project for a simple cut.
 
 Initialize the general motion project when useful:
 
 ```bash
 python3 "$SKILL_DIR/scripts/video_workbench.py" init-motion /path/to/edit-motion
 cd /path/to/edit-motion
-npm install
-npm run dev
+./motion setup   # once per machine
+./motion check
+./motion still 45
 ```
 
-The starter supports local footage, React layout, inline SVG, full-frame video, and transparent ProRes 4444 overlays. Read [references/motion-graphics.md](references/motion-graphics.md) before changing its render contract.
+The starter supports local footage, measured type, drawn paths, full-frame video, and transparent ProRes 4444 overlays. It needs an Apple Silicon Mac. Read [references/motion-graphics.md](references/motion-graphics.md) before editing the film: it says where to look up the Blood language and engine calls.
 
 ## Design the edit
 
@@ -104,7 +105,7 @@ python3 "$SKILL_DIR/scripts/video_workbench.py" render-ffmpeg render-plan.json
 
 The workbench renders to a candidate, validates it, and promotes it only after it passes. Existing deliverables are archived reversibly.
 
-For Remotion, typecheck before rendering. Use `useCurrentFrame()`, `interpolate()`, `spring()`, and `Sequence`; do not use timers, CSS keyframes, unseeded randomness, or runtime network calls. Render representative stills and ranges before a full master.
+For Bloodshot, run `./motion check` before rendering. Drive motion from `sample.t_ns`; do not use wall-clock time, unseeded randomness, or runtime network calls. Render representative stills and ranges before a full master.
 
 ## Validate the deliverable
 
