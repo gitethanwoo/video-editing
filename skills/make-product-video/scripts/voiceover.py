@@ -66,7 +66,7 @@ def cli_command() -> list[str]:
         return shlex.split(override)
     found = shutil.which("elevenlabs")
     if not found:
-        raise SystemExit("elevenlabs CLI not found. Install it (brew install elevenlabs/tap/elevenlabs) and run `elevenlabs auth login`.")
+        raise SystemExit("elevenlabs CLI not found. Ask the user whether to install it: brew install elevenlabs/tap/elevenlabs, then they sign in with `elevenlabs auth login`.")
     return [found]
 
 

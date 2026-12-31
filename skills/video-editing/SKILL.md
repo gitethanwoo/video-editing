@@ -46,6 +46,8 @@ Use the smallest engine that comfortably expresses the edit:
 - **Bloodshot:** designed graphics, titles, captions, callouts, diagrams, data-driven scenes, kinetic typography, animated layouts, 3D, and mixed footage-plus-graphics work. It does not render HTML or React; record web UI instead.
 - **Hybrid:** render a transparent graphic overlay from Bloodshot, then composite it with footage in FFmpeg. This is often the cleanest lane.
 
+Pick the lane from the edit, then check only the tools that lane uses. If one is missing, ask once whether to install it and say what it adds to this edit, then do the installing. `./motion setup` downloads about 300 MB the first time, so ask before that too. Do not list missing tools up front, mention ones this edit does not need, or quietly settle for a weaker result. If the user declines, or the machine cannot run Bloodshot, suggest the best alternative and carry on.
+
 Do not force a complex graphic into one unreadable FFmpeg expression. Do not create a motion project for a simple cut.
 
 Initialize the general motion project when useful:

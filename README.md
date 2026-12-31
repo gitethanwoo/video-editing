@@ -54,6 +54,8 @@ The open [`skills`](https://github.com/vercel-labs/skills) CLI supports Codex, C
 
 ## Requirements
 
+You don't need all of this. Python and FFmpeg cover most editing. Your agent should offer to install anything else when a video needs it.
+
 - Python 3.11 or newer
 - [FFmpeg](https://ffmpeg.org/) and FFprobe
 - [`uv`](https://docs.astral.sh/uv/) for the analysis script's declared Python dependencies

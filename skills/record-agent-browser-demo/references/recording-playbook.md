@@ -48,7 +48,7 @@ Important compatibility rules:
 - Agent Browser may require FFmpeg only when finalizing. A missing encoder can invalidate a completed take, so verify it before `record start`.
 - Keep FFmpeg on `PATH` for both `record start` and `record stop`.
 - Confirm the output directory exists and is writable.
-- If Agent Browser is unavailable and the user explicitly requested it, install or update Agent Browser with the user's normal authorization flow; do not substitute another browser recorder.
+- If Agent Browser is missing, ask the user whether to install it: `brew install agent-browser` or `npm install -g agent-browser`, then `agent-browser install` to download its browser (`--with-deps` on Linux). Do not substitute another recorder without asking. If they decline, offer to work from a screen recording they make.
 
 ## Phase D: create an isolated rehearsal session
 

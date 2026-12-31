@@ -58,7 +58,7 @@ python3 "$SKILL_DIR/scripts/audio_listener.py" \
   --start 60 --end 172 --mode movement
 ```
 
-This optional command extracts direct audio, renders a spectrogram, measures half-second loudness windows, and—unless `--prepare-only` is supplied—asks Gemini for an editorial sound breakdown. It reads `GEMINI_API_KEY` from the environment and never accepts credentials as command-line arguments. Use `--mode transition` for a focused high-sensitivity pass around a cut, dropout, black interval, or suspected fade.
+This optional command extracts direct audio, renders a spectrogram, measures half-second loudness windows, and—unless `--prepare-only` is supplied—asks Gemini for an editorial sound breakdown. It reads `GEMINI_API_KEY` from the environment and never accepts credentials as command-line arguments. If the key is not set, use `--prepare-only`. Mention the key only when the user's question depends on semantic listening. Use `--mode transition` for a focused high-sensitivity pass around a cut, dropout, black interval, or suspected fade.
 
 Read [references/audio-and-timing.md](references/audio-and-timing.md) before accepting a model's classification of quiet material.
 

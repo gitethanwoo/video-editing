@@ -41,6 +41,8 @@ Create an isolated code checkout when needed, install dependencies, start the sm
 
 Confirm the installed Agent Browser version, supported recording syntax, browser health, FFmpeg availability, writable output path, and expected GitHub size/type constraints when an upload is requested. Resolve all failures before recording.
 
+If Agent Browser or FFmpeg is missing, ask once whether to install it, then do the installing. The playbook has the commands. If everything is present, move on without reporting it.
+
 ### 4. Rehearse
 
 Use a disposable named session to complete the whole shot list. Capture `snapshot -i` output after each meaningful UI change, identify stable semantic locators or fresh refs, confirm keyboard behavior, and note any overlays, scrolling, or viewport changes required.
