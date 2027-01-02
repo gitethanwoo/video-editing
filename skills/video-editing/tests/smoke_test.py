@@ -112,6 +112,12 @@ def main() -> None:
         assert (temp / "contact.jpg").is_file()
         assert (temp / "inspection" / "source-report.json").is_file()
         assert len(list((temp / ".video-workbench-archive").glob("final-*.mp4"))) == 1
+        motion = temp / "My Edit"
+        run(["python3", str(WORKBENCH), "init-motion", str(motion)])
+        film = (motion / "film.blood").read_text()
+        assert "namespace bloodshot.edit_my_edit_" in film
+        assert "FILM_NAME" not in film + (motion / "motion").read_text()
+        run([str(motion / "motion"), "help"])
         print("video workbench smoke test passed")
 
 

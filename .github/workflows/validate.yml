@@ -23,6 +23,16 @@ jobs:
         run: python3 skills/video-editing/tests/smoke_test.py
       - name: Test video analyzer
         run: python3 skills/analyze-video-editing/tests/smoke_test.py
-      - name: Typecheck Remotion starter
-        working-directory: skills/video-editing/assets/remotion-edit-template
-        run: npm ci && npm run typecheck
+
+  motion:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and check the Bloodshot starter
+        run: |
+          python3 skills/video-editing/scripts/video_workbench.py init-motion "$RUNNER_TEMP/motion"
+          cd "$RUNNER_TEMP/motion"
+          ./motion setup
+          ./motion check project.example.json
+          ./motion check project.overlay.example.json

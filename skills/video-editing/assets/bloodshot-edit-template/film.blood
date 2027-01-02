@@ -1,0 +1,173 @@
+/// Edit motion starter. A full-frame edit or a transparent overlay from one project file.
+/// Layout is in points at 2x: a 1920x1080 canvas is 960x540 points.
+namespace bloodshot.FILM_NAME
+
+priv const MARGIN: f32 = 58.0
+priv const PAD: f32 = 19.0
+priv const TITLE_PT: f32 = 29.0
+priv const SUBTITLE_PT: f32 = 14.0
+priv const CARD_H: f32 = 84.0
+priv const WHITE: ui.Color = ui.Color.srgb(255u8, 255u8, 255u8, 1.0)
+priv const MUTED: ui.Color = ui.Color.srgb(255u8, 255u8, 255u8, 0.76)
+priv const CARD: ui.Color = ui.Color.srgb(12u8, 16u8, 24u8, 0.82)
+
+/// Everything an edit changes lives here. Bind each field once in `controls`.
+priv struct Settings {
+    width: u32
+    height: u32
+    fps: u32
+    frames: u64
+    background: ui.Color
+    transparent: bool
+    video: str
+    image: str
+    audio: str
+    title: str
+    subtitle: str
+    accent: ui.Color
+}
+
+priv struct Edit {
+    settings: Settings
+    title_pt: f32
+    subtitle_pt: f32
+    card_w: f32
+    plate: Option<bloodshot.VideoPlate>
+    plate_aspect: f32
+}
+
+priv fn controls(mut p: bloodshot.FilmParams) -> Settings fails { bloodshot.Error } {
+    let width = p.integer(bloodshot.IntParam { name: "width", initial: 1920, min: 16, max: 7680, unit: "px" })?
+    let height = p.integer(bloodshot.IntParam { name: "height", initial: 1080, min: 16, max: 7680, unit: "px" })?
+    let fps = p.integer(bloodshot.IntParam { name: "fps", initial: 30, min: 1, max: 240 })?
+    let frames = p.integer(bloodshot.IntParam { name: "frames", initial: 150, min: 1, max: 864000 })?
+    Settings {
+        // H.264 needs even dimensions.
+        width: (width - width % 2).to_u32(), height: (height - height % 2).to_u32()
+        fps: fps.to_u32(), frames: frames.to_u64()
+        background: p.color(bloodshot.ColorParam { name: "background", initial: ui.Color.srgb(16u8, 19u8, 26u8, 1.0) })?
+        transparent: p.boolean(bloodshot.BoolParam { name: "transparent", initial: false })?
+        video: p.text(bloodshot.TextParam { name: "video", initial: "", max_bytes: 1024, help: "footage, relative to the working directory" })?
+        image: p.text(bloodshot.TextParam { name: "image", initial: "", max_bytes: 1024, help: "still at the canvas aspect ratio" })?
+        audio: p.text(bloodshot.TextParam { name: "audio", initial: "", max_bytes: 1024, help: "finished mix; footage sound is not used" })?
+        title: p.text(bloodshot.TextParam { name: "title", initial: "A reusable motion layer", max_bytes: 200 })?
+        subtitle: p.text(bloodshot.TextParam { name: "subtitle", initial: "Native type, drawn paths, local media, and alpha output", max_bytes: 300 })?
+        accent: p.color(bloodshot.ColorParam { name: "accent", initial: ui.Color.srgb(114u8, 230u8, 193u8, 1.0) })?
+    }
+}
+
+/// Fill the canvas and crop the overflow, like CSS `object-fit: cover`.
+priv fn cover(w: f32, h: f32, aspect: f32) -> ui.Rect {
+    if aspect > w / h {
+        let full = h * aspect
+        ui.Rect.new((w - full) * 0.5, 0.0, full, h)
+    } else {
+        let full = w / aspect
+        ui.Rect.new(0.0, (h - full) * 0.5, w, full)
+    }
+}
+
+impl bloodshot.Painter for Edit {
+    fn draw(r: Edit, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let w = stage.canvas.w
+        let h = stage.canvas.h
+        // Leave the root unfilled for an overlay. Any fill here would flatten the alpha.
+        let root = if r.settings.transparent { ui.Style {} } else { ui.Style { bg: .Some(r.settings.background) } }
+        let root_st = v.style(root)
+        v.stack("root", ui.Box { style: root_st, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            let frame = ui.Rect.new(0.0, 0.0, w, h)
+            if r.plate is .Some(plate) {
+                stage.video_clipped(plate, t, cover(w, h, r.plate_aspect), frame, 1.0, false)
+            }
+            if r.settings.image.len > 0 { stage.image(1u32, frame, 1.0) }
+
+            // The card and its text move and fade as one layer.
+            let enter = bloodshot.ease_at(bloodshot.Ease.QuintOut, bloodshot.ramp(t, bloodshot.ms(250), bloodshot.ms(450)))
+            let top = h - MARGIN - CARD_H
+            stage.layer_begin(v, bloodshot.gpu.LayerTransform { ty: 24.0 * (1.0 - enter), opacity: enter })
+            let card = ui.Rect.new(MARGIN, top, r.card_w, CARD_H)
+            let _ = bloodshot.draw_panel(mut v, "card", card, bloodshot.PanelSpec { radius: 12.0, fill: CARD })
+            bloodshot.draw_text(mut v, mut stage, "title", r.settings.title, bloodshot.TextSpec {
+                x: MARGIN + PAD, y: top + 14.0, size_pt: r.title_pt, face: ui.FACE_SEMIBOLD, ink: WHITE
+            })
+            bloodshot.draw_text(mut v, mut stage, "subtitle", r.settings.subtitle, bloodshot.TextSpec {
+                x: MARGIN + PAD, y: top + 52.0, size_pt: r.subtitle_pt, ink: MUTED
+            })
+            stage.layer_end(v)
+
+            // An accent line draws itself above the card.
+            let drawn = bloodshot.ramp(t, bloodshot.ms(550), bloodshot.ms(650))
+            if drawn > 0.0 {
+                let y = top - 18.0
+                let line = bloodshot.Sketch.new()
+                let ink = ui.canvas.StrokeStyle { width: 3.5, ink: r.settings.accent }
+                line.bezier_arc([
+                    ui.canvas.Pt.new(MARGIN, y), ui.canvas.Pt.new(MARGIN + r.card_w * 0.3, y - 34.0)
+                    ui.canvas.Pt.new(MARGIN + r.card_w * 0.62, y - 6.0)
+                ], 0.0, bloodshot.ease_at(bloodshot.Ease.QuintOut, drawn), ink)
+                v.canvas("accent", ui.Size { w, h }, { mut c, _ => let _ = bloodshot.paint_sketch(line, mut c) })
+            }
+        }
+    }
+}
+
+/// Shrink a line that is too long for the frame instead of letting it run off.
+priv fn fitted(text: str, size: f32, face: u8, room: f32) -> f32 needs { bloodshot.TextHost } {
+    let wide = bloodshot.exact_advance(text, size, face)
+    if wide > room { size * room / wide } else { size }
+}
+
+priv fn build(move s: Settings, plate: Option<bloodshot.VideoPlate>, plate_aspect: f32) -> bloodshot.Scene<Edit> needs { bloodshot.TextHost } fails { bloodshot.Error } {
+    let room = s.width.to_f32() * 0.5 - 2.0 * (MARGIN + PAD)
+    let title_pt = fitted(s.title, TITLE_PT, ui.FACE_SEMIBOLD, room)
+    let subtitle_pt = fitted(s.subtitle, SUBTITLE_PT, ui.FACE_REGULAR, room)
+    let title_w = bloodshot.exact_advance(s.title, title_pt, ui.FACE_SEMIBOLD)
+    let subtitle_w = bloodshot.exact_advance(s.subtitle, subtitle_pt, ui.FACE_REGULAR)
+    let duration = bloodshot.frame_to_ns(s.frames, bloodshot.Fps(s.fps))
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Enter")
+    seq.seek(duration)
+    let images: Vec<bloodshot.ImageSpec> = if s.image.len > 0 { [bloodshot.ImageSpec { slot: 1u32, path: s.image.clone() }] } else { [] }
+    let audio: Vec<bloodshot.AudioClip> = if s.audio.len > 0 { [bloodshot.AudioClip.single(s.audio)] } else { [] }
+    bloodshot.Scene<Edit> {
+        title: "Edit motion", duration_ns: duration, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec {
+            width_px: bloodshot.EvenPx(s.width), height_px: bloodshot.EvenPx(s.height), fps: bloodshot.Fps(s.fps)
+            ..bloodshot.CanvasSpec.hd1080p60()
+        }
+        images, audio
+        rig: Edit {
+            title_pt, subtitle_pt, plate, plate_aspect
+            card_w: std.num.max<f32>(title_w, subtitle_w) + 2.0 * PAD
+            settings: move s
+        }
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let settings = controls(mut params)?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        if settings.video.len == 0 {
+            return bloodshot.run_scene_cli(build(move settings, .None, 1.0)?, opts)
+        }
+        let source = bloodshot.VideoSource.open(settings.video)?
+        defer source.close()
+        let aspect = source.info.display_width.to_f32() / source.info.display_height.to_f32()
+        bloodshot.run_scene_cli(build(move settings, .Some(source.oriented_plate()?), aspect)?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("FILM_NAME: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

@@ -22,7 +22,7 @@ Start with content and pacing. Styling unstable timing wastes work.
 
 ## 4. Pick an engine
 
-FFmpeg is ideal when the edit is primarily media transforms. Remotion is ideal when layout, typography, SVG, data, or browser rendering is central. A transparent overlay bridges them without forcing either tool to do the other's job.
+FFmpeg is ideal when the edit is primarily media transforms. Bloodshot is ideal when layout, typography, vector graphics, data, or 3D is central. A transparent overlay bridges them without forcing either tool to do the other's job.
 
 ## 5. Review progressively
 

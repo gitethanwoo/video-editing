@@ -660,7 +660,7 @@ def render_ffmpeg_command(plan_path: Path) -> None:
 
 def init_motion_command(target: Path) -> None:
     template = (
-        Path(__file__).resolve().parent.parent / "assets" / "remotion-edit-template"
+        Path(__file__).resolve().parent.parent / "assets" / "bloodshot-edit-template"
     )
     if not template.is_dir():
         fail(f"Bundled motion template is missing: {template}")
@@ -669,6 +669,13 @@ def init_motion_command(target: Path) -> None:
         fail(f"Target directory must be absent or empty: {target}")
     target.mkdir(parents=True, exist_ok=True)
     shutil.copytree(template, target, dirs_exist_ok=True)
+    # Films share one engine checkout, so each project compiles under its own name.
+    slug = re.sub(r"[^a-z0-9]+", "_", target.name.lower()).strip("_")
+    name = f"edit_{slug}_{hashlib.sha256(str(target).encode()).hexdigest()[:6]}"
+    for filename in ("film.blood", "motion"):
+        path = target / filename
+        path.write_text(path.read_text().replace("FILM_NAME", name))
+    (target / "motion").chmod(0o755)
     print(f"Initialized motion project: {target}")
 
 
@@ -764,7 +771,7 @@ def parser() -> argparse.ArgumentParser:
     render_parser.add_argument("plan", type=Path)
 
     motion_parser = commands.add_parser(
-        "init-motion", help="Copy the React/SVG/Remotion edit starter"
+        "init-motion", help="Copy the Bloodshot motion-graphics starter"
     )
     motion_parser.add_argument("target", type=Path)
     return result
